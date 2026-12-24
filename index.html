@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e2229" />
+  <title>Organizador Pessoal</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header & Controls -->
+    <header class="top-bar">
+      <div class="brand-row">
+        <h1>Organizador Pessoal</h1>
+        <div class="theme-switcher">
+          <button type="button" class="btn-chip" data-set-theme="light">Claro</button>
+          <button type="button" class="btn-chip" data-set-theme="gray">Cinza</button>
+          <button type="button" class="btn-chip active" data-set-theme="dark">Escuro</button>
+        </div>
+      </div>
+      <div class="global-actions">
+        <button type="button" id="btn-special-dates" class="btn-secondary">Datas especiais</button>
+        <button type="button" id="btn-reminders-config" class="btn-secondary">Lembretes</button>
+        <button type="button" id="btn-export-all" class="btn-secondary">Exportar</button>
+        <label class="btn-secondary file-label">
+          Importar
+          <input type="file" id="input-import-all" accept=".json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="main-nav" aria-label="Seções principais">
+      <button type="button" class="nav-card" data-tab="diario">
+        <span class="nav-title">Diário</span>
+        <span class="nav-sub">Tarefas por data</span>
+      </button>
+      <button type="button" class="nav-card active" data-tab="rotinas">
+        <span class="nav-title">Rotinas</span>
+        <span class="nav-sub">Repetições</span>
+      </button>
+      <button type="button" class="nav-card" data-tab="projetos">
+        <span class="nav-title">Projetos</span>
+        <span class="nav-sub">Pastas e metas</span>
+      </button>
+      <button type="button" class="nav-card" data-tab="anotacoes">
+        <span class="nav-title">Diários</span>
+        <span class="nav-sub">Anotações livres</span>
+      </button>
+      <button type="button" class="nav-card" data-tab="academia">
+        <span class="nav-title">Academia</span>
+        <span class="nav-sub">Treinos e séries</span>
+      </button>
+      <button type="button" class="nav-card" data-tab="dinheiro">
+        <span class="nav-title">Dinheiro</span>
+        <span class="nav-sub">Controle mensal</span>
+      </button>
+    </nav>
+
+    <!-- Responsive Calendar Widget (Visible in Diário & Rotinas) -->
+    <section id="calendar-wrapper" class="calendar-card">
+      <div class="cal-header">
+        <button type="button" id="cal-prev-year" class="cal-nav-btn" title="Ano anterior">&laquo;</button>
+        <button type="button" id="cal-prev-month" class="cal-nav-btn" title="Mês anterior">&lsaquo;</button>
+        <h2 id="cal-month-label">Novembro 2026</h2>
+        <button type="button" id="cal-next-month" class="cal-nav-btn" title="Próximo mês">&rsaquo;</button>
+        <button type="button" id="cal-next-year" class="cal-nav-btn" title="Próximo ano">&raquo;</button>
+      </div>
+      <div class="cal-weekdays">
+        <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+      </div>
+      <div id="cal-grid" class="cal-grid"></div>
+      <div class="cal-legend">
+        <span><i class="dot dot-pending"></i> Pendente</span>
+        <span><i class="dot dot-late"></i> Encerrado</span>
+        <span><i class="dot dot-done"></i> 100% Concluído</span>
+        <span><i class="dot dot-holiday"></i> Feriado</span>
+        <span><i class="dot dot-special"></i> Comemorativa</span>
+        <span><i class="dot dot-project"></i> Projeto</span>
+      </div>
+      <button type="button" id="btn-cal-today" class="btn-today">Ir para hoje</button>
+    </section>
+
+    <!-- Painel de Informação / Alertas Pendentes (Entre Calendário e Rotinas/Diário) -->
+    <section id="alarm-info-panel" class="info-banner hidden" aria-live="polite">
+      <div class="info-banner-header">
+        <span class="info-banner-title">Informação &bull; Alarmes pendentes de ativação</span>
+        <span id="alarm-info-count" class="badge badge-warn">0</span>
+      </div>
+      <div id="alarm-info-list" class="info-banner-list"></div>
+    </section>
+
+    <!-- TAB: DIÁRIO (Tarefas por data) -->
+    <main id="tab-diario" class="tab-section hidden">
+      <div class="section-header">
+        <div>
+          <h2>Tarefas do Dia <span id="selected-date-display" class="date-pill"></span></h2>
+          <p class="section-sub">Organize suas tarefas diárias com horários e alarmes independentes</p>
+        </div>
+        <button type="button" id="btn-new-task" class="btn-primary">+ Nova tarefa</button>
+      </div>
+
+      <div class="search-toolbar">
+        <input type="search" id="search-tasks" class="search-input" placeholder="Pesquisar tarefa pelo nome..." />
+        <div class="filter-row">
+          <select id="filter-task-category" class="filter-select">
+            <option value="">Todas categorias</option>
+          </select>
+          <select id="filter-task-color" class="filter-select">
+            <option value="">Todas cores</option>
+            <option value="#ef4444">Vermelho</option>
+            <option value="#3b82f6">Azul</option>
+            <option value="#10b981">Verde</option>
+            <option value="#f59e0b">Amarelo</option>
+            <option value="#8b5cf6">Roxo</option>
+          </select>
+          <input type="date" id="filter-task-date" class="filter-select" title="Filtrar por data" />
+        </div>
+      </div>
+
+      <div id="tasks-list" class="items-list"></div>
+    </main>
+
+    <!-- TAB: ROTINAS -->
+    <main id="tab-rotinas" class="tab-section">
+      <div class="section-header">
+        <div>
+          <h2>Rotinas</h2>
+          <p class="section-sub">Tarefas que se repetem automaticamente</p>
+        </div>
+        <button type="button" id="btn-new-routine" class="btn-primary">+ Nova rotina</button>
+      </div>
+
+      <div class="search-toolbar">
+        <input type="search" id="search-routines" class="search-input" placeholder="Pesquisar rotina pelo nome..." />
+        <div class="filter-row">
+          <select id="filter-routine-category" class="filter-select">
+            <option value="">Todas categorias</option>
+          </select>
+          <select id="filter-routine-color" class="filter-select">
+            <option value="">Todas cores</option>
+            <option value="#ef4444">Vermelho</option>
+            <option value="#3b82f6">Azul</option>
+            <option value="#10b981">Verde</option>
+            <option value="#f59e0b">Amarelo</option>
+            <option value="#8b5cf6">Roxo</option>
+          </select>
+          <input type="date" id="filter-routine-date" class="filter-select" title="Filtrar por data" />
+        </div>
+      </div>
+
+      <div id="routines-list" class="items-list"></div>
+    </main>
+
+    <!-- TAB: PROJETOS -->
+    <main id="tab-projetos" class="tab-section hidden">
+      <div class="section-header">
+        <div>
+          <h2>Projetos</h2>
+          <p class="section-sub">Pastas, entregas e metas de longo prazo</p>
+        </div>
+        <button type="button" id="btn-new-project" class="btn-primary">+ Novo projeto</button>
+      </div>
+      <div id="projects-list" class="items-list"></div>
+    </main>
+
+    <!-- TAB: DIÁRIOS / ANOTAÇÕES -->
+    <main id="tab-anotacoes" class="tab-section hidden">
+      <div class="section-header">
+        <div>
+          <h2>Diários & Anotações</h2>
+          <p class="section-sub">Notas rápidas e registros livres</p>
+        </div>
+        <button type="button" id="btn-new-note" class="btn-primary">+ Nova anotação</button>
+      </div>
+      <div id="notes-list" class="items-list"></div>
+    </main>
+
+    <!-- TAB: ACADEMIA -->
+    <main id="tab-academia" class="tab-section hidden">
+      <div class="section-header">
+        <div>
+          <h2>Academia</h2>
+          <p class="section-sub">Fichas de treino, cargas e séries</p>
+        </div>
+        <button type="button" id="btn-new-workout" class="btn-primary">+ Novo treino</button>
+      </div>
+      <div id="workouts-list" class="items-list"></div>
+    </main>
+
+    <!-- TAB: DINHEIRO -->
+    <main id="tab-dinheiro" class="tab-section hidden">
+      <div class="section-header">
+        <div>
+          <h2>Dinheiro</h2>
+          <p class="section-sub">Receitas, despesas e saldo mensal</p>
+        </div>
+        <button type="button" id="btn-new-finance" class="btn-primary">+ Novo lançamento</button>
+      </div>
+      <div class="finance-summary">
+        <div class="fin-box"><span>Entradas</span><strong id="fin-in" class="text-green">R$ 0,00</strong></div>
+        <div class="fin-box"><span>Saídas</span><strong id="fin-out" class="text-red">R$ 0,00</strong></div>
+        <div class="fin-box"><span>Saldo</span><strong id="fin-bal">R$ 0,00</strong></div>
+      </div>
+      <div id="finances-list" class="items-list"></div>
+    </main>
+  </div>
+
+  <!-- MODAL: TAREFA / ROTINA -->
+  <div id="modal-item" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-item-title">Nova Rotina</h3>
+        <button type="button" class="btn-close" data-close-modal="modal-item">&times;</button>
+      </div>
+      <form id="form-item" class="modal-form">
+        <input type="hidden" id="item-id" />
+        <input type="hidden" id="item-kind" />
+
+        <label>Nome / Título *
+          <input type="text" id="item-title" required placeholder="Ex: Física 3, Pagar internet, IPVA..." />
+        </label>
+
+        <div class="form-grid-2">
+          <label>Categoria
+            <input type="text" id="item-category" placeholder="Ex: Estudos, Pagamento..." />
+          </label>
+          <label>Cor do cartão
+            <select id="item-color">
+              <option value="#ef4444">Vermelho</option>
+              <option value="#3b82f6" selected>Azul</option>
+              <option value="#10b981">Verde</option>
+              <option value="#f59e0b">Amarelo</option>
+              <option value="#8b5cf6">Roxo</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Três campos de horário independentes -->
+        <div class="form-grid-3">
+          <label>Início (opcional)
+            <input type="time" id="item-start-time" />
+          </label>
+          <label>Fim (opcional)
+            <input type="time" id="item-end-time" />
+          </label>
+          <label>Alarme iOS (opcional)
+            <input type="time" id="item-alarm-time" />
+          </label>
+        </div>
+
+        <div id="task-date-group">
+          <label>Data da Tarefa
+            <input type="date" id="item-date" />
+          </label>
+        </div>
+
+        <div id="routine-repeat-group">
+          <label>Frequência de repetição
+            <select id="item-repeat-type">
+              <option value="weekly">Dias da semana</option>
+              <option value="monthly">Mensal (Todo mês)</option>
+              <option value="yearly">Anual (Todo ano)</option>
+              <option value="daily">Todos os dias</option>
+            </select>
+          </label>
+
+          <div id="weekdays-picker" class="weekdays-picker">
+            <label><input type="checkbox" value="0" /> Dom</label>
+            <label><input type="checkbox" value="1" /> Seg</label>
+            <label><input type="checkbox" value="2" /> Ter</label>
+            <label><input type="checkbox" value="3" /> Qua</label>
+            <label><input type="checkbox" value="4" /> Qui</label>
+            <label><input type="checkbox" value="5" /> Sex</label>
+            <label><input type="checkbox" value="6" /> Sáb</label>
+          </div>
+
+          <div class="form-grid-2">
+            <label>Desde (data inicial)
+              <input type="date" id="item-start-date" />
+            </label>
+            <label>Até (opcional)
+              <input type="date" id="item-end-date" />
+            </label>
+          </div>
+        </div>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="item-paused" />
+          Pausar rotina (mantém 100% dos dias passados intactos)
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="modal-item">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LEMBRETES / ATALHO IOS -->
+  <div id="modal-reminders" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Configurar Alarme iOS (Atalhos)</h3>
+        <button type="button" class="btn-close" data-close-modal="modal-reminders">&times;</button>
+      </div>
+      <div class="modal-form">
+        <p class="help-text">
+          O botão <strong>Alarme</strong> envia <code>HH:MM|Nome</code> para o app Atalhos do iPhone criar o despertador nativo.
+        </p>
+        <label>Nome exato do Atalho no iPhone
+          <input type="text" id="shortcut-name-input" value="Criar Alarme" />
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="btn-test-shortcut" class="btn-secondary">Testar Atalho</button>
+          <button type="button" id="btn-save-shortcut" class="btn-primary">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DATAS ESPECIAIS -->
+  <div id="modal-special" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Datas Especiais & Feriados</h3>
+        <button type="button" class="btn-close" data-close-modal="modal-special">&times;</button>
+      </div>
+      <form id="form-special" class="modal-form">
+        <div class="form-grid-2">
+          <label>Data
+            <input type="date" id="special-date" required />
+          </label>
+          <label>Tipo
+            <select id="special-type">
+              <option value="holiday">Feriado</option>
+              <option value="special">Comemorativa</option>
+            </select>
+          </label>
+        </div>
+        <label>Descrição
+          <input type="text" id="special-title" required placeholder="Ex: Aniversário, Prova..." />
+        </label>
+        <button type="submit" class="btn-primary">Adicionar Data</button>
+      </form>
+      <div id="special-dates-list" class="items-list compact-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL GENÉRICO (Projetos, Anotações, Academia, Dinheiro) -->
+  <div id="modal-generic" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-generic-title">Novo Item</h3>
+        <button type="button" class="btn-close" data-close-modal="modal-generic">&times;</button>
+      </div>
+      <form id="form-generic" class="modal-form">
+        <input type="hidden" id="gen-id" />
+        <input type="hidden" id="gen-kind" />
+        <label>Título / Descrição *
+          <input type="text" id="gen-title" required />
+        </label>
+        <div id="gen-extra-fields"></div>
+        <label>Detalhes / Observações
+          <textarea id="gen-notes" rows="3"></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="modal-generic">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
